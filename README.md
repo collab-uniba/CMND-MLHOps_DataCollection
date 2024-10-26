@@ -6,7 +6,7 @@ Segui questi semplici passaggi per avviare la web app:
 Assicurati di avere il codice sorgente disponibile sul tuo computer. Puoi clonare il repository usando il seguente comando Git:
 
 ```bash
-https://github.com/annamaria05/tesi_saos.git
+git clone https://github.com/annamaria05/tesi_saos.git
 ```
 In alternativa, puoi scaricare il codice sorgente come file ZIP direttamente da GitHub.
 
