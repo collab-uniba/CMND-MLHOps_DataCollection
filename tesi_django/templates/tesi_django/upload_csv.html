@@ -1,0 +1,212 @@
+<!DOCTYPE html>
+<html lang="it">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Carica file CSV</title>
+
+    <!-- Carichiamo i file statici -->
+    {% load static %}
+    
+    <!-- Carichiamo i widget tweaks -->
+    {% load widget_tweaks %}
+    
+    <!-- Includiamo Bootstrap da CDN -->
+    <link href="https://stackpath.bootstrapcdn.com/bootstrap/4.5.2/css/bootstrap.min.css" rel="stylesheet">
+
+    <!-- Includiamo eventuali stili personalizzati -->
+    <link href="{% static 'css/styles.css' %}" rel="stylesheet">
+
+    <style>
+        /* Spinner nascosto di default */
+        #loading-spinner {
+            display: none;
+            margin-top: 20px;
+        }
+        /* Stile per il messaggio di errore lato client */
+        #client-error {
+            color: red;
+            margin-top: 5px;
+        }
+    
+        /* Forza il centraggio verticale e orizzontale del modal */
+        .modal.show .modal-dialog {
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            min-height: 100vh; /* altezza minima per centrare verticalmente */
+        }
+        
+        /* Centra l'intero riquadro del form orizzontalmente e verticalmente */
+        .full-height-center {
+            display: flex;
+            justify-content: center;
+            align-items: center;
+            min-height: 100vh; /* altezza minima per centrare verticalmente */
+        }
+
+    </style>
+    
+</head>
+<body>
+
+    <div class="full-height-center">
+    <div class="container mt-5">
+        <div class="row">
+            <div class="col-md-6 offset-md-3">
+                <div class="card">
+                    <div class="card-header">
+                        <h3>Carica il file CSV dei pazienti</h3>
+                    </div>
+                    <div class="card-body">
+                        
+                        <!-- Form per caricare e anonimizzare -->
+                        <form method="post" enctype="multipart/form-data" id="csvForm">
+                            
+
+                            {% csrf_token %}
+
+                            <!-- Mostra gli errori del form -->
+                            {% if form.errors %}
+                                <div class="alert alert-danger">
+                                    <ul>
+                                        {% for field in form %}
+                                            {% for error in field.errors %}
+                                                <li><strong>{{ field.label }}:</strong> {{ error }}</li>
+                                            {% endfor %}
+                                        {% endfor %}
+                                        {% for error in form.non_field_errors %}
+                                            <li>{{ error }}</li>
+                                        {% endfor %}
+                                    </ul>
+                                </div>
+                            {% endif %}
+
+                            <!-- Campo per il file CSV -->
+                            <div class="form-group">
+                                {{ form.csv_file.label_tag }}
+                                {{ form.csv_file|attr:"class:form-control" |attr:"accept:.csv" }}
+                                <!-- Div per il messaggio di errore lato client -->
+                                <div id="client-error"></div>
+                            </div>
+                        
+                            <!-- Seleziona il tipo di anonimizzazione -->
+                            <div class="form-group">
+                                {{ form.anonymization_type.label_tag }}
+                                {{ form.anonymization_type|attr:"class:form-control" }}
+                            </div>
+                            
+
+                            <!-- Centra il pulsante Anonimizza -->
+                            <div class="text-center">
+                                <button type="submit" class="btn btn-primary" id="submitBtn">Anonimizza</button>
+                            </div>
+                        </form>
+
+                        <!-- Spinner di caricamento -->
+                        <div id="loading-spinner" class="text-center">
+                            <div class="spinner-border text-primary">
+                                <span class="sr-only">Caricamento...</span>
+                            </div>
+                            <p>Elaborazione in corso, attendere...</p>
+                        </div>
+
+                        <!-- Modal di conferma per Anonimizzazione -->
+                        <div class="modal" id="anonimizationModal" tabindex="-1" role="dialog" aria-labelledby="anonimizationModalLabel" aria-hidden="true" data-backdrop="static" data-keyboard="false">
+                            <div class="modal-dialog modal-dialog-centered" role="document">
+                                <div class="modal-content">
+                                    <div class="modal-header">
+                                        <h5 class="modal-title" id="anonimizationModalLabel">Conferma Anonimizzazione</h5>
+                                        <button type="button" class="close" data-dismiss="modal" aria-label="Close">
+                                            <span aria-hidden="true">&times;</span>
+                                        </button>
+                                    </div>
+                                    <div class="modal-body">
+                                        Sei sicuro di voler procedere con l'anonimizzazione? Una volta anonimizzati, non sarà più possibile risalire ai dati originali.                                    </div>
+                                    <div class="modal-footer">
+                                        <button type="button" class="btn btn-secondary" data-dismiss="modal">Annulla</button>
+                                        <button type="button" class="btn btn-primary" id="confirmAnonBtn">Conferma</button>
+                                    </div>
+                                </div>
+                            </div>
+                        </div>
+
+                        <!-- Modal di conferma per Pseudonimizzazione -->
+                        <div class="modal" id="pseudonimizationModal" tabindex="-1" role="dialog" aria-labelledby="pseudonimizationModalLabel" aria-hidden="true" data-backdrop="static" data-keyboard="false">
+                            <div class="modal-dialog modal-dialog-centered" role="document">
+                                <div class="modal-content">
+                                    <div class="modal-header">
+                                        <h5 class="modal-title" id="pseudonimizationModalLabel">Conferma Pseudonimizzazione</h5>
+                                            <button type="button" class="close" data-dismiss="modal" aria-label="Close">
+                                                <span aria-hidden="true">&times;</span>
+                                                </button>
+                                            </div>
+                                            <div class="modal-body">
+                                                <p>Sei sicuro di voler procedere con la pseudonimizzazione? Ai sensi dell’<a href="https://eur-lex.europa.eu/legal-content/IT/TXT/?uri=CELEX%3A32016R0679#d1e32-1-1" target="_blank">art. 4(5)</a> e del <a href="https://eur-lex.europa.eu/legal-content/IT/TXT/?uri=CELEX%3A32016R0679#d1e81-1-1" target="_blank">Considerando 28</a> del GDPR, esiste infatti la possibilità di identificare l'individuo qualora i dati vengano decifrati.</p>
+                                                <button type="button" class="btn btn-secondary" data-dismiss="modal">Annulla</button>
+                                                <button type="button" class="btn btn-primary" id="confirmPseuBtn">Conferma</button>
+                                            </div>
+                                        </div>
+                                    </div>
+                                </div>
+
+
+                    </div>
+                </div>
+            </div>
+        </div>
+    </div>
+</div>
+
+    <!-- Bootstrap JS e jQuery -->
+    <script src="https://code.jquery.com/jquery-3.5.1.slim.min.js"></script>
+    <script src="https://cdn.jsdelivr.net/npm/bootstrap@4.5.2/dist/js/bootstrap.bundle.min.js"></script>
+    <script>
+        document.getElementById('csvForm').onsubmit = function(event) {
+            var fileInput = document.querySelector('input[name="csv_file"]');
+            var filePath = fileInput.value;
+            var allowedExtensions = /(\.csv)$/i;
+            var clientErrorDiv = document.getElementById('client-error');
+            
+            // Controlla se il file è un CSV
+            if (!allowedExtensions.exec(filePath)) {
+                clientErrorDiv.innerHTML = 'Il file scelto non ha estensione <strong>.csv</strong>';
+                fileInput.value = '';
+                event.preventDefault();
+                return false;
+            } else {
+                clientErrorDiv.innerHTML = '';
+                
+                // Mostra il modal di conferma in base alla selezione di anonimizzazione
+                var anonymizationType = document.querySelector('select[name="anonymization_type"]').value;
+                
+                if (anonymizationType === 'irreversible') {
+                    $('#anonimizationModal').modal('show');
+                } else if (anonymizationType === 'partial') {
+                    $('#pseudonimizationModal').modal('show');
+                }
+                event.preventDefault(); // Blocca l'invio del form
+            }
+        };
+    
+        document.getElementById('confirmAnonBtn').onclick = function() {
+            // Chiude il modal prima di inviare il form
+            $('#anonimizationModal').modal('hide');
+            // Mostra lo spinner e invia il form
+            document.getElementById('loading-spinner').style.display = 'block';
+            document.getElementById('csvForm').submit();
+        };
+    
+        document.getElementById('confirmPseuBtn').onclick = function() {
+            // Chiude il modal prima di inviare il form
+            $('#pseudonimizationModal').modal('hide');
+            // Mostra lo spinner e invia il form
+            document.getElementById('loading-spinner').style.display = 'block';
+            document.getElementById('csvForm').submit();
+        };
+    </script>
+    
+    
+
+</body>
+</html>
