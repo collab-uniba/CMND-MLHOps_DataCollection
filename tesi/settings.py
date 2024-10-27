@@ -32,6 +32,12 @@ ALLOWED_HOSTS = []
 
 # Application definition
 
+PACS_BASE_URL = "http://localhost:8080/dcm4chee-arc/aets/DCM4CHEE/rs"
+PACS_PATIENTS_URL = f"{PACS_BASE_URL}/patients"
+PACS_STUDIES_URL = f"{PACS_BASE_URL}/studies?includefield=all&offset=0"
+PACS_SERIES_URL = f"{PACS_BASE_URL}/series?includefield=all&offset=0"
+PACS_INSTANCES_URL = f"{PACS_BASE_URL}/instances?includefield=all&offset=0"
+
 # Logging
 DICOM_LOG_FILE = 'dicom_processing.log'
 DICOM_LOG_LEVEL = 'DEBUG'
@@ -47,9 +53,9 @@ SENSITIVE_DICOM_TAGS = [
     'ContentTime', 'AccessionNumber', 'InstitutionName', 'InstitutionAddress',
     'ReferringPhysicianName', 'PatientName', 'PatientID',
     'IssuerOfPatientID', 'PatientBirthDate', 'OtherPatientIDs',
-    'PatientAddress', 'PatientComments', 'DeviceSerialNumber',
-    'StudyInstanceUID', 'SeriesInstanceUID', 'StudyID',
-    'ImageComments', 'BurnedInAnnotation', 'AdmissionID', 'MediaStorageSOPInstanceUID'
+    'PatientAddress', 'PatientComments', 'DeviceSerialNumber', 'ReferencedImageSequence',
+    'ReferencedSOPInstanceUID', 'StudyInstanceUID', 'SeriesInstanceUID', 'StudyID',
+    'InstanceCreationDate', 'InstanceCreationTime', 'ImageComments', 'BurnedInAnnotation', 'AdmissionID', 'MediaStorageSOPInstanceUID'
 ]
 
 INSTALLED_APPS = [
@@ -62,7 +68,6 @@ INSTALLED_APPS = [
     'tesi_django',
     'widget_tweaks'
 ]
-
 
 MIDDLEWARE = [
     'django.middleware.security.SecurityMiddleware',
