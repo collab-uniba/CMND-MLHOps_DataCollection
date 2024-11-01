@@ -1,7 +1,317 @@
 body {
-    background-color: #f8f9fa;
+    background-color: #f4f6f9;
+    overflow: hidden;
 }
 
 h3 {
     color: #007bff;
 }
+
+/* Centratura del contenitore della card */
+.full-height-center, .center-card-container {
+    display: flex;
+    justify-content: center;
+    align-items: center;
+    min-height: calc(100vh - 60px); /* Altezza totale meno l'header */
+}
+
+.card-body {
+    flex: 1 1 auto;
+    padding: 1.25rem;
+    text-align: left !important;
+}
+
+.alert, .card {
+    border-radius: 8px;
+    box-shadow: 0px 4px 12px rgba(0, 0, 0, 0.1);
+    border: none;
+    text-align: center;
+}
+
+/* Stile per le intestazioni delle card */
+.card-header {
+    text-align: center;
+    background-color: #ffffff;
+    border-bottom: 1px solid #dee2e6;
+    color: #007bff;
+    font-weight: bold;
+    font-size: 1.5rem;
+}
+
+/* Spinner nascosto di default */
+#loading-spinner {
+    display: none;
+    margin-top: 20px;
+}
+
+/* Intestazione principale */
+.header-section {
+    background-color: #1f77b4;
+    color: #ffffff;
+    padding: 10px;
+    text-align: center;
+    font-size: 1.1rem;
+    font-weight: 500;
+    box-shadow: 0px 2px 5px rgba(0, 0, 0, 0.1);
+}
+
+.header-section p {
+    font-size: 0.9rem;
+    color: #cfe2ff;
+    margin: 0;
+}
+
+/* Stili per il modale */
+.modal-content {
+    border-radius: 10px;
+    box-shadow: 0px 6px 20px rgba(0, 0, 0, 0.3);
+    border-color: #000000;
+}
+
+/* Contenuto del modale */
+.modal-content-not-found {
+    background-color: white;
+    border-radius: 10px;
+    box-shadow: 0px 4px 15px rgba(0, 0, 0, 0.2);
+    max-width: 400px;
+    margin: 10% auto;
+    padding: 20px;
+    text-align: center;
+    color: #000000;
+}
+
+/* Header e footer del modale */
+.modal-header, .modal-footer {
+    border: none;
+    color: #ac0000;
+    text-align: center;
+}
+
+.modal.show .modal-dialog {
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    min-height: 100vh;
+}
+
+/* Bottone Torna alla pagina di caricamento */
+.back-button {
+    margin-top: 5px;
+    padding: 10px 20px;
+    background-color: #6c757d;
+    color: white;
+    border-radius: 5px;
+    border: none;
+    font-size: 16px;
+    cursor: pointer;
+}
+
+.back-button:hover {
+    background-color: #5a6268;
+}
+
+
+/* Modale di conferma con intestazione azzurra */
+.general-header {
+    border-left: 4px solid #007bff;
+    background-color: #cef0f9; 
+    color: #185a8a;
+    border-top-left-radius: 10px;
+    border-top-right-radius: 10px;
+}
+
+/* Modale di errore */
+#errorModal .modal-header {
+    background-color: #fee6e6;
+    color: #ac0000;
+    border-left: 6px solid #8a1818;
+}
+
+#errorModal .modal-body, #errorModal .modal-footer {
+    background-color: #ffffff;
+    color: #000000 !important;
+}
+
+#errorModal .btn-close {
+    color: #fff;
+    background-color: #c62828;
+    border: none;
+}
+
+#errorModal .btn-close:hover {
+    background-color: #a62323;
+}
+
+/* Larghezza personalizzata per modali */
+.wider-modal .modal-dialog {
+    max-width: 900px;
+    width: 90%;
+}
+
+/* Modale di conferma */
+#confirmationModal .modal-body, #confirmationModal .modal-footer {
+    background-color: #ffffff;
+    color: #000000;
+}
+
+.modal-body {
+    position: relative;
+    -ms-flex: 1 1 auto;
+    flex: 1 1 auto;
+    padding: 1rem;
+    color: black;
+}
+/* Stili personalizzati per i bottoni */
+.btn-outline-danger:hover {
+    background-color: #c62828;
+    color: #fff;
+}
+
+.btn-outline-secondary:hover {
+    background-color: #848784;
+    color: #fff;
+}
+
+.btn-primary-custom {
+    background-color: #007bff;
+    border-color: #34547c;
+    color: #fff;
+}
+
+.btn-primary-custom:hover {
+    background-color: #3c53a8;
+    border-color: #0056b3;
+    color: #ffffff;
+}
+
+.btn-secondary {
+    background-color: #6c757d;
+    border: none;
+    border-radius: 6px;
+    padding: 10px 20px;
+}
+
+.btn-secondary:hover {
+    background-color: #5a6268;
+}
+
+/* Stile specifico per la card di errore */
+.error-card {
+    background-color: #f8d7da;
+    border: 1px solid #c62c3b;
+    border-radius: 8px;
+    overflow: hidden;
+    box-shadow: 0px 4px 15px rgba(0, 0, 0, 0.2);
+}
+
+/* Stile per la sezione inferiore */
+.bottom-section {
+    background-color: #f8d7da;
+    padding: 20px;
+    border-top: 1px solid #f698a1;
+    text-align: center;
+}
+
+/* Stile del titolo di errore */
+.error-title {
+    margin-bottom: 25px;
+    color: #ac0000;
+    font-weight: bold;
+    margin-top: 15px;
+    text-align: center;
+}
+
+/* Messaggio di errore */
+.error-message {
+    color: #000;
+    font-size: 16px;
+    margin-bottom: 10px;
+    text-align: center;
+}
+
+/* Custom alert */
+.custom-alert {
+    border-color: #1f77b4;
+    text-align: center;
+    border: 1px solid;
+}
+
+.custom-hr {
+    border-top: 1px solid #1f77b4 !important;
+}
+
+/* Centratura del bottone */
+.button-container {
+    text-align: center;
+    margin-top: 20px;
+}
+
+.close-modal-button {
+    margin-top: 20px;
+    padding: 10px 20px;
+    background-color: #6c757d;
+    color: white;
+    border: none;
+    border-radius: 5px;
+    font-size: 16px;
+    cursor: pointer;
+}
+
+.close-modal-button:hover {
+    background-color: #5a6268;
+}
+
+/* Stile del paragrafo di introduzione nel modale */
+.modal-body-intro {
+    font-size: 16px;
+    color: #000;
+    margin-bottom: 20px;
+    text-align: center;
+}
+
+/* Lista dei pazienti non trovati nel modale */
+.patient-list {
+    list-style-type: none;
+    padding: 0;
+    margin: 0;
+    color: #333;
+    font-size: 16px;
+    text-align: center;
+}
+
+/* Bottone per mostrare il modale dei pazienti non trovati */
+.not-found-button {
+    margin-top: 10px;
+    padding: 10px 20px;
+    background-color: #ff000f;
+    color: white;
+    border-radius: 5px;
+    border: none;
+    font-size: 16px;
+    cursor: pointer;
+}
+
+.not-found-button:hover {
+    background-color: #ac0000;
+}
+
+/* Sfondo del modale */
+.modal-overlay {
+    display: none;
+    position: fixed;
+    z-index: 1000;
+    left: 0;
+    top: 0;
+    width: 100%;
+    height: 100%;
+    background-color: rgba(0, 0, 0, 0.6);
+}
+
+/* Stile del titolo di attenzione nel modale */
+.modal-alert-header {
+    color: #ac0000;
+    margin-bottom: 20px;
+    text-align: center;
+}
+
+

@@ -1,14 +1,15 @@
 import logging
 import requests
 
-# Configurazione del logging
-logging.basicConfig(filename='dicom_processing.log', level=logging.DEBUG,
-                    format='%(asctime)s - %(levelname)s - %(message)s')
+from tesi import settings
+from tesi_django.dicom.helpers import format_patient_name
 
-# Funzione per formattare il nome del paziente
-def format_patient_name(name):
-    formatted_name = name.replace('^', ' ').strip()
-    return formatted_name
+# Configurazione del logging usando i parametri di settings
+logging.basicConfig(
+    filename=settings.DICOM_LOG_FILE,
+    level=getattr(logging, settings.DICOM_LOG_LEVEL),
+    format='%(asctime)s - %(levelname)s - %(message)s'
+)
 
 # Funzione per ottenere l'ID del paziente dal nome
 def get_patient_id(patient_name, url):
@@ -59,3 +60,20 @@ def get_instances(study_uid, series_uid, instances_url):
     except requests.RequestException as e:
         logging.error(f"Error fetching instances: {e}")  # Logga l'errore se la richiesta fallisce
         return []
+
+def check_patient_id(patient_name, url):
+    """
+    Verifica se un paziente esiste nel sistema PACS recuperando il suo ID.
+    
+    Args:
+        patient_name: Nome del paziente da verificare
+        url: URL del server PACS per il recupero dei dati dei pazienti
+
+    Returns:
+        True se il paziente esiste, False altrimenti
+    """
+    patient_id = get_patient_id(patient_name, url)
+    if patient_id:
+        return True
+    else:
+        return False

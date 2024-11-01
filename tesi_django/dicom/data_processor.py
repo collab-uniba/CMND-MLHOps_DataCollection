@@ -6,7 +6,8 @@ import pydicom
 import base64
 
 from tesi_django.dicom.dicom_handler import download_instance
-from tesi_django.dicom.network_utils import format_patient_name, get_instances, get_patient_id, get_series, get_studies
+from tesi_django.dicom.helpers import format_patient_name
+from tesi_django.dicom.network_utils import get_instances, get_patient_id, get_series, get_studies
 from tesi_django.utils import decryption
 from tesi_django.utils.decryption import decrypt_base64_value, decrypt_fields, decrypt_person_name, decrypt_value, decrypt_with_offset, partially_decrypt_uid
 from tesi_django.utils.crypto_utils import anonymize_date, anonymize_referenced_sop_instance_uid, anonymize_time, encrypt_value, hash_value, partially_encrypt_institution_name, partially_encrypt_uid, save_new_key
@@ -27,6 +28,8 @@ def generate_patient_folder_name(normalized_name, anonymization_type, key):
         encrypted_patient_name = encrypt_value(key, normalized_name)
         encrypted_patient_name_hex = encrypted_patient_name.hex()
         return encrypted_patient_name_hex[:24]
+    elif anonymization_type == 'clear':
+        return normalized_name
     else:
         logging.error(f"Unknown anonymization type: {anonymization_type}")
         return None
@@ -34,6 +37,9 @@ def generate_patient_folder_name(normalized_name, anonymization_type, key):
 def anonymize_dicom(dicom_file, patient_name, patient_id, key, anonymization_type):
     ds = pydicom.dcmread(dicom_file)  # Legge il file DICOM
     sensitive_tags = settings.SENSITIVE_DICOM_TAGS  # Elenco dei tag sensibili da anonimizzare o cifrare
+
+    if anonymization_type == 'clear':
+        return ds
 
     def partial_anonymization(tag, value):
         """Funzione per anonimizzare parzialmente un tag DICOM."""
@@ -110,7 +116,6 @@ def anonymize_dicom(dicom_file, patient_name, patient_id, key, anonymization_typ
 
     return ds  # Ritorna il dataset DICOM modificato
 
-
 def decrypt_patient_name(encrypted_name_hex, key):
     return decrypt_person_name(encrypted_name_hex, key)
 
@@ -174,13 +179,14 @@ def decrypt_study_instance_uid(encrypted_uid_hex, key):
 def decrypt_series_instance_uid(encrypted_uid_hex, key):
     return partially_decrypt_uid(encrypted_uid_hex, key)
     
-
 # Funzione per elaborare un'istanza
 def process_instance(instance, study_uid, series_uid, series_folder, patient_name, patient_id, key, anonymization_type):
     sop_instance_uid = instance['00080018']['Value'][0]  # Estrae l'UID dell'istanza
 
+    if anonymization_type == 'clear':
+        instance_file_name = f"{sop_instance_uid}.dcm"
     # Applica la logica solo se l'anonimizzazione è 'irreversible'
-    if anonymization_type == 'irreversible':
+    elif anonymization_type == 'irreversible':
         if len(sop_instance_uid) > 30:
             clear_part = sop_instance_uid[:30]
             hashed_part = hash_value(sop_instance_uid[30:])
@@ -194,9 +200,14 @@ def process_instance(instance, study_uid, series_uid, series_folder, patient_nam
         instance_file_name = f"{encrypted_instance_uid[:30]}.dcm"  # Limita la lunghezza per anonimizzazione parziale
 
     output_path = os.path.join(series_folder, instance_file_name)
-    temp_path = os.path.join(series_folder, f"temp_{instance_file_name}")
-    
+
+    if anonymization_type == 'clear':
+        download_instance(study_uid, series_uid, sop_instance_uid, output_path)
+        logging.info(f'Downloaded DICOM instance {sop_instance_uid} in clear mode to {output_path}')
+        return
+        
     # Scarica e anonimizza l'istanza DICOM
+    temp_path = os.path.join(series_folder, f"temp_{instance_file_name}")
     download_instance(study_uid, series_uid, sop_instance_uid, temp_path)
     anonymized_ds = anonymize_dicom(temp_path, patient_name, patient_id, key, anonymization_type)
     anonymized_ds.save_as(output_path)
@@ -213,7 +224,6 @@ def process_instance(instance, study_uid, series_uid, series_folder, patient_nam
             decrypted_media_sop_uid = decrypt_media_storage_sop_instance_uid(anonymized_ds.file_meta.MediaStorageSOPInstanceUID, key)
             if decrypted_media_sop_uid:
                 anonymized_ds.file_meta.MediaStorageSOPInstanceUID = decrypted_media_sop_uid
-        
         
         # Aggiorna i campi nel dataset DICOM
         for field, decrypted_value in decrypted_values.items():
@@ -238,9 +248,14 @@ def process_series(series, study_uid, study_folder, instances_url, patient_name,
         encrypted_series_uid = partially_encrypt_uid(key, series_uid)
         # Limita la lunghezza del nome della cartella a 30 caratteri
         series_folder_name = encrypted_series_uid[:30]
+    elif anonymization_type == 'irreversible':
+        hashed_series_uid = hash_value(series_uid)  # Limita la lunghezza a 30 caratteri anche per l'anonimizzazione irreversibile
+        series_folder_name  = hashed_series_uid[:30]
+    elif anonymization_type == 'clear':
+        series_folder_name = series_uid
     else:
-        series_folder = hash_value(series_uid)  # Limita la lunghezza a 30 caratteri anche per l'anonimizzazione irreversibile
-        series_folder_name  = series_folder[:30]
+        logging.error(f"Unknown anonymization type: {anonymization_type}")
+        return
 
     # Definisce il percorso della cartella della serie
     series_folder = os.path.join(study_folder, series_folder_name)
@@ -261,10 +276,15 @@ def process_study(study, patient_folder, series_url, instances_url, patient_name
         encrypted_study_uid = partially_encrypt_uid(key, study_uid)
         # Limita la lunghezza del nome della cartella a 30 caratteri
         study_folder_name = encrypted_study_uid[:30]
+    elif anonymization_type == 'irreversible':
+        hashed_study_uid = hash_value(study_uid)
+        study_folder_name  = hashed_study_uid[:30] # Limita la lunghezza a 30 caratteri anche per l'anonimizzazione irreversibile
+    elif anonymization_type == 'clear':
+        study_folder_name = study_uid
     else:
-        study_folder = hash_value(study_uid)
-        study_folder_name  = study_folder[:30] # Limita la lunghezza a 30 caratteri anche per l'anonimizzazione irreversibile
-
+        logging.error(f"Unknown anonymization type: {anonymization_type}")
+        return
+    
     # Definisce il percorso della cartella dello studio
     study_folder = os.path.join(patient_folder, study_folder_name)
     os.makedirs(study_folder, exist_ok=True)  # Crea la cartella se non esiste
@@ -293,36 +313,47 @@ def process_patient(patient_name, patient_id, studies_url, series_url, instances
         process_study(study, patient_folder, series_url, instances_url, patient_name, patient_id, key, anonymization_type)
 
 # Funzione per elaborare la lista dei pazienti da un file CSV
-
 def process_patient_list(csv_file, patients_url, studies_url, series_url, instances_url, anonymization_type):
     logging.info("Processing uploaded CSV file.")
-    dicom_save_path = os.path.join(settings.MEDIA_ROOT, 'dicom_files')  # Percorso principale di salvataggio
-    os.makedirs(dicom_save_path, exist_ok=True)  # Crea la cartella principale se non esiste
-    absolute_dicom_save_path = os.path.abspath(dicom_save_path)  # Ottiene il percorso assoluto della cartella principale
     
-    decoded_file = csv_file.read().decode('utf-8').splitlines()  # Decodifica e divide il file CSV
+    # Percorso principale di salvataggio per i file DICOM
+    dicom_save_path = os.path.join(settings.MEDIA_ROOT, 'dicom_files')
+    os.makedirs(dicom_save_path, exist_ok=True)
+    absolute_dicom_save_path = os.path.abspath(dicom_save_path)
+    
+    # Decodifica il file CSV e legge le righe
+    decoded_file = csv_file.read().decode('utf-8').splitlines()
     reader = csv.reader(decoded_file)
     next(reader, None)  # Salta l'intestazione
     
-    not_found_patients = []  # Lista per tenere traccia dei pazienti non trovati
+    found_patients = []      # Lista per i pazienti trovati
+    not_found_patients = []   # Lista per i pazienti non trovati
 
     for row in reader:
-        patient_name = row[0]  # Legge il nome del paziente
+        patient_name = row[0].strip()  # Legge e pulisce il nome del paziente
         formatted_name = format_patient_name(patient_name)  # Formatta il nome del paziente
-        logging.info(f"Processing patient: {formatted_name}")
         
-        # Ottiene l'ID del paziente
+        # Cerca l'ID del paziente
         patient_id = get_patient_id(patient_name, patients_url)
         
         if patient_id:
+            # Paziente trovato: aggiungi alla lista dei trovati e processa
+            found_patients.append(formatted_name)
+            logging.info(f"Patient '{formatted_name}' found with ID '{patient_id}'. Processing data.")
+            
             # Salva una nuova chiave di cifratura e processa il paziente
             key = save_new_key()
             process_patient(formatted_name, patient_id, studies_url, series_url, instances_url, key,
                             anonymization_type, absolute_dicom_save_path)
         else:
-            # Aggiungi il paziente alla lista dei non trovati
-            logging.warning(f"Patient name '{formatted_name}' not found.")
+            # Paziente non trovato: aggiungi alla lista dei non trovati
+            logging.warning(f"Patient '{formatted_name}' not found in the system.")
             not_found_patients.append(formatted_name)
 
-    # Ritorna il percorso di salvataggio principale e la lista dei pazienti non trovati
-    return {"dicom_save_path": absolute_dicom_save_path, "not_found_patients": not_found_patients}
+    # Restituisci le liste dei pazienti trovati e non trovati, insieme al percorso di salvataggio
+    return {
+        "found_patients": found_patients,
+        "not_found_patients": not_found_patients,
+        "dicom_save_path": absolute_dicom_save_path
+    }
+

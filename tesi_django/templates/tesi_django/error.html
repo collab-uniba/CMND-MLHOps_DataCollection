@@ -1,0 +1,55 @@
+<!DOCTYPE html>
+<html lang="it">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Errore - Pazienti non trovati</title>
+
+    {% load static %}
+
+    <!-- Includiamo Bootstrap -->
+    <link href="https://stackpath.bootstrapcdn.com/bootstrap/4.5.2/css/bootstrap.min.css" rel="stylesheet">
+    <link href="{% static 'css/styles.css' %}" rel="stylesheet">
+</head>
+
+<body>
+    <!-- Intestazione della Pagina -->
+    <div class="header-section">
+        <h1>Data Collection</h1>
+    </div>
+
+    <!-- Contenitore centrato per la card -->
+    <div class="center-card-container">
+        <div class="container">
+            <div class="row">
+                <div class="col-md-6 offset-md-3">
+                    <!-- Card unica con sfondo e bordo integrati -->
+                    <div class="error-card">
+                        <div class="p-4">
+                            <h2 class="error-title">⚠️ Nessun paziente trovato!</h2>
+                            <p class="error-message">
+                                I pazienti indicati nel file non sono stati trovati.
+                                <br>Per favore, verifica che i nomi siano corretti e riprova.
+                            </p>
+
+                            {% if not_found_patients %}
+                                <p class="not-found-title">Pazienti non trovati:</p>
+                                <ul class="list-unstyled">
+                                    {% for patient in not_found_patients %}
+                                        <li><strong>{{ patient }}</strong></li>
+                                    {% endfor %}
+                                </ul>
+                            {% endif %}
+                        </div>
+
+                        <!-- Sezione inferiore, all'interno dello stesso box -->
+                        <div class="bottom-section">
+                            <a href="{% url 'upload_csv' %}" class="btn btn-secondary">Torna alla pagina di caricamento</a>
+                        </div>
+                    </div>
+                </div>
+            </div>
+        </div>
+    </div>
+</body>
+</html>
