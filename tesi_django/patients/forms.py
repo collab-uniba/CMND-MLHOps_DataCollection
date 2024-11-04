@@ -15,16 +15,16 @@ class CustomSelect(forms.Select):
         Crea un'opzione per il selettore.
 
         Args:
-        name (str): Nome del campo.
-        value (str): Valore dell'opzione.
-        label (str): Etichetta dell'opzione.
-        selected (bool): Se l'opzione è selezionata.
-        index (int): Indice dell'opzione.
-        subindex (int): Indice secondario dell'opzione.
-        attrs (dict): Attributi dell'opzione.
+            name (str): Nome del campo.
+            value (str): Valore dell'opzione.
+            label (str): Etichetta dell'opzione.
+            selected (bool): Se l'opzione è selezionata.
+            index (int): Indice dell'opzione.
+            subindex (int): Indice secondario dell'opzione.
+            attrs (dict): Attributi dell'opzione.
 
         Returns:
-        dict: Dizionario contenente gli attributi dell'opzione.
+            dict: Dizionario contenente gli attributi dell'opzione.
         """
         
         option_dict = super().create_option(
@@ -65,7 +65,7 @@ class PatientCSVForm(forms.Form):
         non contiene i pazienti richiesti, solleva un'eccezione.
         
         Returns:
-        File: Il file CSV pronto per l'elaborazione.
+            File: Il file CSV pronto per l'elaborazione.
         """
         csv_file = self.cleaned_data.get('csv_file')
 

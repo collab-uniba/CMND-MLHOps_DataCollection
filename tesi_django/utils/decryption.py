@@ -13,7 +13,7 @@ def decrypt_aes_cbc(key, iv, ciphertext):
     Decifra un testo cifrato utilizzando AES in modalità CBC con una chiave AES a 256 bit e un Initialization Vector (IV).
 
     Args:
-        key (bytes): La chiave AES di 256 bit utilizzata per la decifratura.
+        key (bytes): Chiave AES utilizzata per la decifratura.
         iv (bytes): L'Initialization Vector di 128 bit (16 byte) utilizzato nella cifratura.
         ciphertext (bytes): Il testo cifrato da decifrare.
 
@@ -38,7 +38,7 @@ def decrypt_value(encrypted_value_hex, key):
 
     Args:
         encrypted_value_hex (str): Il valore cifrato in formato esadecimale, che contiene IV e testo cifrato.
-        key (bytes): La chiave AES di 256 bit per la decifratura.
+        key (bytes): Chiave AES utilizzata per la decifratura.
 
     Returns:
         str: Il valore decifrato come stringa UTF-8. Se si verifica un errore, viene loggato e restituito un valore vuoto (`""`).
@@ -93,7 +93,7 @@ def decrypt_person_name(encrypted_name_hex, key):
 
     Args:
         encrypted_name_hex (str o pydicom.valuerep.PersonName): Il nome cifrato in formato esadecimale.
-        key (bytes): La chiave AES di 256 bit utilizzata per la decifratura.
+        key (bytes): Chiave AES utilizzata per la decifratura.
 
     Returns:
         str: Il nome decifrato come stringa UTF-8. Ritorna una stringa vuota se `encrypted_name_hex` è vuoto
@@ -123,7 +123,7 @@ def decrypt_base64_value(encrypted_value_base64, key):
     
     Args:
         encrypted_value_base64 (str): Il valore cifrato in formato base64.
-        key (bytes): La chiave AES di 256 bit utilizzata per la decifratura.
+        key (bytes): Chiave AES utilizzata per la decifratura.
 
     Returns:
         str: Il valore decifrato come stringa UTF-8. Ritorna una stringa vuota se `encrypted_value_base64` è vuoto
@@ -143,13 +143,14 @@ def decrypt_base64_value(encrypted_value_base64, key):
             return ""
     return ""
 
+
 def partially_decrypt_uid(encrypted_uid_hex, key, clear_length=20):
     """
     Decifra parzialmente un UID cifrato, lasciando in chiaro le prime `clear_length` cifre e decifrando il resto.
 
     Args:
         encrypted_uid_hex (str): L'UID cifrato in formato esadecimale, con le prime `clear_length` cifre lasciate in chiaro.
-        key (bytes): La chiave AES di 256 bit utilizzata per la decifratura.
+        key (bytes): Chiave AES utilizzata per la decifratura.
         clear_length (int): Numero di caratteri iniziali dell'UID da lasciare in chiaro.
 
     Returns:
@@ -183,7 +184,7 @@ def decrypt_institution_name(encrypted_institution_name, key):
 
     Args:
         encrypted_institution_name (str): Il nome cifrato dell'istituzione, con le prime 3 lettere di ogni parola in chiaro.
-        key (bytes): La chiave AES di 256 bit utilizzata per la decifratura.
+        key (bytes): Chiave AES utilizzata per la decifratura.
 
     Returns:
         str: Il nome dell'istituzione decifrato, con le prime 3 lettere di ogni parola in chiaro e il resto decifrato. 
@@ -219,7 +220,10 @@ def decrypt_referenced_sop_instance_uid(ds, key, anonymization_type):
     Args:
         ds (Dataset): Il dataset DICOM da processare.
         key (bytes): La chiave di cifratura per decifratura parziale.
-        anonymization_type (str): Il tipo di anonimizzazione ('partial' o 'irreversible').
+        anonymization_type (str): Tipo di anonimizzazione ('partial', 'irreversible', 'clear').
+    
+    Returns:
+        None
     """
     # Se il dataset ha il campo 'Referenced SOP Instance UID' (0008,1155), lo decifra
     if hasattr(ds, 'ReferencedSOPInstanceUID'):
@@ -237,14 +241,15 @@ def decrypt_referenced_sop_instance_uid(ds, key, anonymization_type):
             for item in elem:
                 decrypt_referenced_sop_instance_uid(item, key, anonymization_type)
 
-def decrypt_fields(anonymized_ds, key):
+def decrypt_fields(anonymized_ds, key, patient_id_mapping):
     """
     Decifra i campi di un dataset DICOM anonimizzato utilizzando una chiave AES specifica.
     Applica decifratura parziale per gli UID e gestisce offset specifici per i campi di data e ora.
 
     Args:
         anonymized_ds (Dataset): Il dataset DICOM anonimizzato contenente i campi cifrati.
-        key (bytes): La chiave AES di 256 bit utilizzata per la decifratura dei campi.
+        key (bytes): Chiave AES per la decifratura dei campi.
+        patient_id_mapping (dict): Mappatura in memoria degli ID pseudonimizzati ai PatientID originali.
 
     Returns:
         dict: Un dizionario contenente i valori decifrati, con i nomi dei campi come chiavi e i dati decifrati come valori.
@@ -253,18 +258,27 @@ def decrypt_fields(anonymized_ds, key):
     from tesi_django.dicom.data_processor import (decrypt_patient_name, decrypt_patient_address, decrypt_patient_comments, decrypt_image_comments,
                                                 decrypt_admission_id, decrypt_institution_name, partially_decrypt_uid, decrypt_device_serial_number,
                                                 decrypt_accession_number, decrypt_other_patient_ids, decrypt_referring_physician_name, decrypt_issuer_of_patient_id,
-                                                decrypt_institution_name, decrypt_institution_address, decrypt_date, decrypt_time, decrypt_patient_id, decrypt_study_id)
+                                                decrypt_institution_name, decrypt_institution_address, decrypt_date, decrypt_time, decrypt_study_id)
 
     decrypted_values = {}
 
+    # Decifratura del PatientID utilizzando la mappatura in memoria
+    if hasattr(anonymized_ds, 'PatientID') and anonymized_ds.PatientID:
+        pseudonymized_id = anonymized_ds.PatientID
+        original_patient_id = patient_id_mapping.get(pseudonymized_id)
+        if original_patient_id:
+            decrypted_values['PatientID'] = original_patient_id
+        else:
+            logging.error(f"No original Patient ID found for pseudonymized ID: {pseudonymized_id}")
+            decrypted_values['PatientID'] = pseudonymized_id  # O None, a seconda delle tue esigenze
+
     # Lista dei campi da decifrare direttamente
     fields_to_decrypt = [
+        ('PatientName', decrypt_patient_name),
         ('SOPInstanceUID', partially_decrypt_uid),
         ('MediaStorageSOPInstanceUID', partially_decrypt_uid),
         ('StudyInstanceUID', partially_decrypt_uid),
         ('SeriesInstanceUID', partially_decrypt_uid),
-        ('PatientName', decrypt_patient_name),
-        ('PatientID', decrypt_patient_id),
         ('StudyID', decrypt_study_id),
         ('InstitutionName', decrypt_institution_name),
         ('InstitutionAddress', decrypt_institution_address),
@@ -298,6 +312,7 @@ def decrypt_fields(anonymized_ds, key):
                 decrypted_values[field_name] = decrypt_func(getattr(anonymized_ds, field_name), ANONYMIZATION_TIME_OFFSET_MINUTES)
             else:
                 decrypted_values[field_name] = decrypt_func(getattr(anonymized_ds, field_name), key)
+
 
     # Decifratura dei `Referenced SOP Instance UID` nelle sequenze nidificate
     def decrypt_referenced_uids(sequence):

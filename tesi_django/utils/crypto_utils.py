@@ -46,7 +46,7 @@ def encrypt_aes_cbc(key, iv, plaintext):
     Cifra i dati in modalità AES-CBC utilizzando una chiave AES a 256 bit e un Initialization Vector (IV) a 128 bit.
 
     Args:
-        key (bytes): La chiave AES di 256 bit (32 byte) da usare per la cifratura.
+        key (bytes): Chiave AES da usare per la cifratura.
         iv (bytes): L'Initialization Vector di 128 bit (16 byte) per inizializzare il processo di cifratura.
         plaintext (bytes): I dati in chiaro da cifrare, che verranno prima sottoposti a padding per rispettare la lunghezza del blocco AES.
 
@@ -64,7 +64,7 @@ def encrypt_value(key, value):
     Cifra un valore utilizzando AES-CBC a 256 bit, generando un IV unico per ciascuna operazione di cifratura.
 
     Args:
-        key (bytes): La chiave AES di 256 bit (32 byte) per la cifratura.
+        key (bytes): Chiave AES per la cifratura.
         value (str o bytes): Il valore da cifrare. Se `value` è `None` o vuoto, restituisce una stringa vuota.
 
     Returns:
@@ -80,7 +80,7 @@ def encrypt_value(key, value):
     
 def anonymize_referenced_sop_instance_uid(ds, key, anonymization_type):
     """
-    Funzione ricorsiva per anonimizzare tutti i campi 'Referenced SOP Instance UID' (0008,1155)
+    Funzione per anonimizzare tutti i campi 'Referenced SOP Instance UID' (0008,1155)
     in un dataset DICOM, attraversando le sequenze nidificate.
 
     Args:
