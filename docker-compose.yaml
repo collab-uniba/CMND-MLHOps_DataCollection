@@ -1,0 +1,80 @@
+networks:
+  dcm4chee_network:
+    driver: bridge
+
+services:
+  django:
+    build: .
+    container_name: data_collection_app
+    networks:
+      - dcm4chee_network
+    ports:
+      - "8000:8000"
+    environment:
+      - DJANGO_SETTINGS_MODULE=tesi.settings
+    volumes:
+      - .:/tesi_saos
+    depends_on:
+      - arc
+    env_file:
+      - .env
+
+  ldap:
+    image: dcm4che/slapd-dcm4chee:2.6.7-33.0
+    container_name: ldap
+    networks:
+      - dcm4chee_network
+    ports:
+      - "389:389"
+    environment:
+      LDAP_BASE_DN: ${LDAP_BASE_DN}
+      LDAP_ROOTPASS: ${LDAP_ROOTPASS}
+      STORAGE_DIR: /storage/fs1
+    volumes:
+      - C:/var/local/dcm4chee-arc/ldap:/var/lib/openldap/openldap-data
+      - C:/var/local/dcm4chee-arc/slapd.d:/etc/openldap/slapd.d
+
+  db:
+    image: dcm4che/postgres-dcm4chee:16.4-33
+    container_name: db
+    networks:
+      - dcm4chee_network
+    ports:
+      - "5432:5432"
+    environment:
+      POSTGRES_DB: ${POSTGRES_DB}
+      POSTGRES_USER: ${POSTGRES_USER}
+      POSTGRES_PASSWORD: ${POSTGRES_PASSWORD}
+
+    volumes:
+      - C:/var/local/dcm4chee-arc/db:/var/lib/postgresql/data
+
+  arc:
+    image: dcm4che/dcm4chee-arc-psql:5.33.0
+    container_name: arc
+    networks:
+      - dcm4chee_network
+    depends_on:
+      - ldap
+      - db
+    ports:
+      - "8080:8080"
+      - "8443:8443"
+      - "9990:9990"
+      - "9993:9993"
+      - "11112:11112"
+      - "2762:2762"
+      - "2575:2575"
+      - "12575:12575"
+    environment:
+      POSTGRES_DB: ${POSTGRES_DB}
+      POSTGRES_USER: ${POSTGRES_USER}
+      POSTGRES_PASSWORD: ${POSTGRES_PASSWORD}
+      WILDFLY_CHOWN: /storage
+      WILDFLY_WAIT_FOR: ldap:389 db:5432
+      LDAP_BASE_DN: ${LDAP_BASE_DN}
+      LDAP_ROOTPASS: ${LDAP_ROOTPASS}
+      STORAGE_DIR: /storage/fs1
+    volumes:
+      - C:/var/local/dcm4chee-arc/wildfly:/opt/wildfly/standalone
+      - C:/var/local/dcm4chee-arc/storage:/storage

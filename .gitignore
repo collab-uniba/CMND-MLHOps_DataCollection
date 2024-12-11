@@ -1,0 +1,26 @@
+# Python specific
+__pycache__/
+*.py[cod]
+*.pyo
+*.pyd
+
+# Django specific
+db.sqlite3
+/media/
+*.log
+
+# Environment files
+.env
+*.env
+
+# Docker specific
+*.swp
+.dockerignore
+docker-compose.override.yml
+
+# IDE specific
+.vscode/
+.idea/
+*.sublime-workspace
+*.sublime-project
+*.iml

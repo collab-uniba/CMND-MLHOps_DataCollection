@@ -1,23 +1,26 @@
-"""
-URL configuration for tesi project.
-
-The `urlpatterns` list routes URLs to views. For more information please see:
-    https://docs.djangoproject.com/en/5.1/topics/http/urls/
-Examples:
-Function views
-    1. Add an import:  from my_app import views
-    2. Add a URL to urlpatterns:  path('', views.home, name='home')
-Class-based views
-    1. Add an import:  from other_app.views import Home
-    2. Add a URL to urlpatterns:  path('', Home.as_view(), name='home')
-Including another URLconf
-    1. Import the include() function: from django.urls import include, path
-    2. Add a URL to urlpatterns:  path('blog/', include('blog.urls'))
-"""
 from django.contrib import admin
 from django.urls import path, include
+from django.shortcuts import redirect
+
+def redirect_to_upload_csv(request):
+    """
+    Reindirizza la richiesta alla vista per il caricamento del file CSV.
+
+    Questo metodo viene utilizzato per reindirizzare gli utenti alla pagina
+    di upload CSV. Viene utilizzato quando si accede alla root
+    del sito per iniziare il processo di caricamento dei dati tramite un file CSV.
+
+    Args:
+        request (HttpRequest): L'oggetto della richiesta HTTP.
+
+    Returns:
+        HttpResponseRedirect: Un oggetto di reindirizzamento che indirizza l'utente alla vista di upload CSV.
+    """
+    return redirect('tesi/upload_csv/')  # Redirige alla vista upload_csv
+
 
 urlpatterns = [
+    path('', redirect_to_upload_csv),  # Root URL che redirige a /tesi/upload_csv/
     path('admin/', admin.site.urls),
     path('tesi/', include('tesi_django.utils.urls')),  # Include le URL dell'app
 

@@ -12,41 +12,41 @@ https://docs.djangoproject.com/en/5.1/ref/settings/
 
 import os
 from pathlib import Path
+import environ
 
 
 # Build paths inside the project like this: BASE_DIR / 'subdir'.
 BASE_DIR = Path(__file__).resolve().parent.parent
 
+# Inizializza environ
+env = environ.Env()
+# Legge il file .env se presente
+environ.Env.read_env()
 
 # Quick-start development settings - unsuitable for production
 # See https://docs.djangoproject.com/en/5.1/howto/deployment/checklist/
 
 # SECURITY WARNING: keep the secret key used in production secret!
-SECRET_KEY = 'django-insecure-l@v&&m=vbhvon4ghv*xi+6%o@%^sgnfu_0@swx=%wtffh)h@wu'
+SECRET_KEY = env('SECRET_KEY')
 
 # SECURITY WARNING: don't run with debug turned on in production!
-DEBUG = True
+DEBUG = False
 
-ALLOWED_HOSTS = []
+ALLOWED_HOSTS = ['localhost', '127.0.0.1']
 
 
-# Application definition
-
-PACS_BASE_URL = "http://localhost:8080/dcm4chee-arc/aets/DCM4CHEE/rs"
+AWS_KMS_KEY_ID = env('AWS_KMS_KEY_ID')
+PACS_BASE_URL = "http://host.docker.internal:8080/dcm4chee-arc/aets/DCM4CHEE/rs"
 PACS_PATIENTS_URL = f"{PACS_BASE_URL}/patients"
 PACS_STUDIES_URL = f"{PACS_BASE_URL}/studies?includefield=all&offset=0"
 PACS_SERIES_URL = f"{PACS_BASE_URL}/series?includefield=all&offset=0"
 PACS_INSTANCES_URL = f"{PACS_BASE_URL}/instances?includefield=all&offset=0"
 
-# Logging
-DICOM_LOG_FILE = 'dicom_processing.log'
-DICOM_LOG_LEVEL = 'DEBUG'
-
 # Anonimizzazione
 ANONYMIZATION_DATE_OFFSET_DAYS = 30
 ANONYMIZATION_TIME_OFFSET_MINUTES = 40
 
-# Sensitive DICOM tags to anonymize
+# Tag DICOM da elaborare
 SENSITIVE_DICOM_TAGS = [
     'SOPInstanceUID', 'StudyDate', 'SeriesDate', 'AcquisitionDate',
     'ContentDate', 'StudyTime', 'SeriesTime', 'AcquisitionTime',
@@ -128,7 +128,6 @@ AUTH_PASSWORD_VALIDATORS = [
         'NAME': 'django.contrib.auth.password_validation.NumericPasswordValidator',
     },
 ]
-
 
 # Internationalization
 # https://docs.djangoproject.com/en/5.1/topics/i18n/

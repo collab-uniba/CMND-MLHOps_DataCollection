@@ -17,6 +17,8 @@ def mask_name(name):
         restituita la forma, ad esempio, 'N* C*'. Se il nome ha una sola parte,
         verrà restituita, ad esempio, la forma 'N*'.
     """
+    if not isinstance(name, str):
+        raise ValueError("Il nome deve essere una stringa")
     # Rimuove gli eventuali underscore tra nome e cognome
     name = name.replace('_', ' ')
     parts = name.split()

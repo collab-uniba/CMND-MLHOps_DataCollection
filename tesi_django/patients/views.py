@@ -1,5 +1,3 @@
-import logging
-from venv import logger
 from django.shortcuts import render
 from tesi import settings
 from tesi_django.dicom.helpers import mask_name
@@ -15,6 +13,8 @@ studies_url = settings.PACS_STUDIES_URL
 series_url = settings.PACS_SERIES_URL
 instances_url = settings.PACS_INSTANCES_URL
 
+import os
+
 def upload_csv(request):
     if request.method == 'POST':
         form = PatientCSVForm(request.POST, request.FILES)
@@ -27,6 +27,7 @@ def upload_csv(request):
                 result = process_patient_list(csv_file, patients_url, studies_url, series_url, instances_url, anonymization_type)
                 found_patients = result.get("found_patients", [])  # Lista dei pazienti trovati
                 not_found_patients = result.get("not_found_patients", [])  # Lista dei pazienti non trovati
+                pseudonym_map_path = result.get("pseudonym_map_path", None)  # Percorso della mappa di pseudonimi, se esiste
 
                 # Condizione di errore se nessun paziente è stato trovato nel CSV
                 if not found_patients:  # Se nessun paziente è stato trovato, mostra errore
@@ -51,6 +52,7 @@ def upload_csv(request):
                     error_message = mark_safe(error_message)
                     return render(request, 'tesi_django/error.html', {'message': error_message})
 
+                # Messaggio di successo principale
                 message = """
                 <div class='message-container success-message' style='text-align: center;'>
                     <div class='message-header'>
@@ -62,11 +64,23 @@ def upload_csv(request):
                         <p style='display: inline-block; text-align: left;'>
                             <strong>{}</strong>
                         </p>
-                """.format(result["dicom_save_path"])
+                """.format(escape(result["dicom_save_path"]))
 
-                # Aggiungi il modal di attenzione se ci sono pazienti non trovati
+                # Messaggio di avviso per la mappa di pseudonimizzazione
+                if pseudonym_map_path:
+                    pseudonym_map_file = os.path.basename(pseudonym_map_path)  # Ottiene solo il nome del file
+                    message += """
+                    <div class='message-body' style='margin-top: 20px;'>
+                        <p>File contenente l'<b>associazione</b> tra pseudonimi e pazienti:</p>
+                        <p style='font-weight: bold;'>{}</p>
+                    </div>
+                    """.format(escape(pseudonym_map_file))
+
+
+                # Aggiunge il modal di attenzione se ci sono pazienti non trovati
                 if not_found_patients:
                     message += """
+                    <br>
                     <button onclick="document.getElementById('not-found-modal').style.display='block'"
                             class="not-found-button">
                         Attenzione: Pazienti non trovati
@@ -91,8 +105,7 @@ def upload_csv(request):
                     </div>
                     """
 
-
-                # Aggiungi il pulsante "Torna alla pagina di caricamento" e chiudi i tag
+                # Aggiunge il pulsante "Torna alla pagina di caricamento" e chiudi i tag
                 message += """
                     <br><br> <!-- Spazio per separare i pulsanti -->
                     <hr class="custom-hr">
@@ -129,5 +142,3 @@ def upload_csv(request):
         form = PatientCSVForm()
 
     return render(request, 'tesi_django/upload_csv.html', {'form': form})
-
-

@@ -4,13 +4,6 @@ import requests
 from tesi import settings
 from tesi_django.dicom.helpers import format_patient_name
 
-# Configurazione del logging usando i parametri di settings
-logging.basicConfig(
-    filename=settings.DICOM_LOG_FILE,
-    level=getattr(logging, settings.DICOM_LOG_LEVEL),
-    format='%(asctime)s - %(levelname)s - %(message)s'
-)
-
 def get_patient_id(patient_name, url):
     """
     Ottiene l'ID del paziente corrispondente al nome fornito.
@@ -29,7 +22,6 @@ def get_patient_id(patient_name, url):
         response.raise_for_status()
         data = response.json()
     except requests.RequestException as e:
-        logging.error(f"Error fetching patient ID: {e}")
         return None
 
     for record in data:
@@ -58,7 +50,6 @@ def get_studies(patient_id, studies_url):
         response.raise_for_status()  # Solleva un'eccezione se la richiesta non è andata a buon fine
         return response.json()
     except requests.RequestException as e:
-        logging.error(f"Error fetching studies: {e}")  # Logga l'errore se la richiesta fallisce
         return []
 
 def get_series(study_uid, series_url):
@@ -80,7 +71,6 @@ def get_series(study_uid, series_url):
         response.raise_for_status()  # Solleva un'eccezione se la richiesta non è andata a buon fine
         return response.json()
     except requests.RequestException as e:
-        logging.error(f"Error fetching series: {e}")  # Logga l'errore se la richiesta fallisce
         return []
 
 def get_instances(study_uid, series_uid, instances_url):
@@ -103,7 +93,6 @@ def get_instances(study_uid, series_uid, instances_url):
         response.raise_for_status()  # Solleva un'eccezione se la richiesta non è andata a buon fine
         return response.json()
     except requests.RequestException as e:
-        logging.error(f"Error fetching instances: {e}")  # Logga l'errore se la richiesta fallisce
         return []
 
 def check_patient_id(patient_name, url):
