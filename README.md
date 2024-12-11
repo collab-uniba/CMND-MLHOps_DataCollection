@@ -48,7 +48,7 @@ Puoi verificare che i container siano in esecuzione con il comando:
 docker-compose ps
 ```
 
-Questo comando mostrerà lo stato dei contenitori, assicurandoti che siano correttamente avviati.
+Questo comando mostrerà lo stato dei container, assicurandoti che siano correttamente avviati.
 
 ## 6. Accedi all'applicazione web
 Una volta avviato tutto, puoi accedere all'applicazione web dal tuo browser all'indirizzo:
