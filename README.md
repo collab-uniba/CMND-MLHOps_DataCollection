@@ -33,7 +33,7 @@ POSTGRES_DB = pacsdb
 POSTGRES_USER = pacs
 POSTGRES_PASSWORD = pacs
 ```
-**Nota**: Non è necessario installare manualmente le dipendenze, poichè Docker gestirà tutto. Assicurati di sostituire i valori con quelli effettivi per il tuo ambiente.
+**Nota**: Non è necessario installare manualmente le dipendenze, poichè Docker gestirà tutto. Assicurati di sostituire i valori con quelli effettivi per il tuo ambiente. Per procedere correttamente, dovrai aver creato una chiave con AWS KMS. 
 
 ## 4. Avvia i container Docker
 Esegui il comando seguente per avviare tutti i servizi definiti nel file docker-compose.yml. Questo comando scaricherà le immagini Docker necessarie e avvierà i container.
